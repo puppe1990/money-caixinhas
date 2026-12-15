@@ -77,6 +77,10 @@ export function truncateObservacao(
   return `${trimmed.slice(0, maxLength).trimEnd()}...`
 }
 
+export function daysInMonth(month: number, year: number): number {
+  return new Date(year, month, 0).getDate()
+}
+
 export function validateDepositDate(date: DepositDate): DepositDate {
   const { day, month, year } = date
   const parsed = new Date(year, month - 1, day)

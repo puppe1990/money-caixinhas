@@ -21,6 +21,7 @@ const caixinha: CaixinhaProgress = {
   percent: 33,
   completed: false,
   observacao: 'Guardar para férias em julho com a família',
+  paymentDay: 10,
 }
 
 const depositos = [
@@ -70,6 +71,8 @@ describe('VerCaixinhaModal', () => {
     expect(
       within(modal).getByText('Guardar para férias em julho com a família'),
     ).toBeInTheDocument()
+    expect(within(modal).getByText('Data de pagamento')).toBeInTheDocument()
+    expect(within(modal).getByText('10/06/2026')).toBeInTheDocument()
     expect(within(modal).getByText('05/06/2026')).toBeInTheDocument()
     expect(within(modal).getByText('12/06/2026')).toBeInTheDocument()
   })

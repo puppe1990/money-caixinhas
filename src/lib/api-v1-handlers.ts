@@ -64,6 +64,7 @@ function caixinhaWithProgress(row: {
   year: number
   targetAmountCents: number
   observacao?: string | null
+  paymentDay?: number | null
   savedCents?: number
 }): CaixinhaProgress {
   const progress = calculateProgress({
@@ -82,6 +83,7 @@ function caixinhaWithProgress(row: {
     percent: progress.percent,
     completed: progress.completed,
     observacao: row.observacao ?? null,
+    paymentDay: row.paymentDay ?? null,
   }
 }
 
@@ -170,6 +172,7 @@ export async function handleCreateCaixinha(
     month: data.month,
     year: data.year,
     observacao: data.observacao ?? null,
+    paymentDay: data.paymentDay ?? null,
   })
 
   return jsonOk({ caixinha: caixinhaWithProgress(created) })
@@ -199,6 +202,8 @@ export async function handleUpdateCaixinha(
     year: data.year ?? existing.year,
     observacao:
       data.observacao === undefined ? existing.observacao : data.observacao,
+    paymentDay:
+      data.paymentDay === undefined ? existing.paymentDay : data.paymentDay,
   })
   const updated = await updateCaixinha(ws.db, ws.user.id, id, merged)
   const all = await listCaixinhasWithProgress(ws.db, ws.user.id)

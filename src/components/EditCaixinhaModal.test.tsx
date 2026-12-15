@@ -21,6 +21,7 @@ const caixinha: CaixinhaProgress = {
   percent: 0,
   completed: false,
   observacao: 'Texto inicial',
+  paymentDay: null,
 }
 
 afterEach(() => {
@@ -58,6 +59,41 @@ describe('EditCaixinhaModal', () => {
       month: 6,
       year: 2026,
       observacao: 'Texto atualizado',
+      paymentDay: null,
+    })
+  })
+
+  it('pré-preenche e salva o dia de pagamento', async () => {
+    const user = userEvent.setup()
+    const onSave = vi.fn().mockResolvedValue(undefined)
+
+    render(
+      <EditCaixinhaModal
+        caixinha={{ ...caixinha, paymentDay: 10 }}
+        open
+        isSaving={false}
+        isDeleting={false}
+        error={null}
+        onClose={vi.fn()}
+        onSave={onSave}
+        onDelete={vi.fn()}
+      />,
+    )
+
+    const paymentField = screen.getByLabelText('Data de pagamento (opcional)')
+    expect(paymentField).toHaveValue(10)
+
+    await user.clear(paymentField)
+    await user.type(paymentField, '15')
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }))
+
+    expect(onSave).toHaveBeenCalledWith({
+      name: 'Viagem',
+      targetAmount: '1.500,00',
+      month: 6,
+      year: 2026,
+      observacao: 'Texto inicial',
+      paymentDay: 15,
     })
   })
 
@@ -92,6 +128,7 @@ describe('EditCaixinhaModal', () => {
       month: 6,
       year: 2026,
       observacao: 'Texto inicial',
+      paymentDay: null,
     })
   })
 })

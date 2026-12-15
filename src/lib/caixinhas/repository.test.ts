@@ -858,3 +858,96 @@ describe('observacao da caixinha', () => {
     ).rejects.toThrow('Quantidade de meses inválida: 0 (esperado 1 a 24)')
   })
 })
+
+describe('dia de pagamento da caixinha', () => {
+  let db: TestDatabase
+  let userId: number
+
+  beforeEach(async () => {
+    const { createTestDb } = await import('#/db/test-db')
+    db = await createTestDb()
+    userId = await createTestUser(db, 'pagamento@test.com')
+  })
+
+  afterEach(async () => {
+    await db.close()
+  })
+
+  it('cria e lista caixinha com dia de pagamento', async () => {
+    await createCaixinha(db, userId, {
+      name: 'Aluguel',
+      targetAmountCents: 160000,
+      month: 6,
+      year: 2026,
+      paymentDay: 10,
+    })
+
+    const rows = await listCaixinhasWithProgress(db, userId)
+
+    expect(rows[0]).toMatchObject({ name: 'Aluguel', paymentDay: 10 })
+  })
+
+  it('atualiza e limpa o dia de pagamento', async () => {
+    const caixinha = await createCaixinha(db, userId, {
+      name: 'Aluguel',
+      targetAmountCents: 160000,
+      month: 6,
+      year: 2026,
+      paymentDay: 10,
+    })
+
+    const updated = await updateCaixinha(db, userId, caixinha.id, {
+      name: 'Aluguel',
+      targetAmountCents: 160000,
+      month: 6,
+      year: 2026,
+      paymentDay: 20,
+    })
+    expect(updated.paymentDay).toBe(20)
+
+    const cleared = await updateCaixinha(db, userId, caixinha.id, {
+      name: 'Aluguel',
+      targetAmountCents: 160000,
+      month: 6,
+      year: 2026,
+      paymentDay: null,
+    })
+    expect(cleared.paymentDay).toBeNull()
+  })
+
+  it('recusa dia de pagamento que não existe no mês', async () => {
+    await expect(
+      createCaixinha(db, userId, {
+        name: 'Fevereiro',
+        targetAmountCents: 10000,
+        month: 2,
+        year: 2026,
+        paymentDay: 31,
+      }),
+    ).rejects.toThrow('Data de pagamento inválida: 31 (esperado 1 a 28)')
+  })
+
+  it('clona mantendo o dia e ajustando para o último dia do mês destino', async () => {
+    await createCaixinha(db, userId, {
+      name: 'Assinatura',
+      targetAmountCents: 3000,
+      month: 1,
+      year: 2027,
+      paymentDay: 31,
+    })
+
+    await clonePeriodoCaixinhas(db, userId, {
+      sourceMonth: 1,
+      sourceYear: 2027,
+      targetMonth: 2,
+      targetYear: 2027,
+    })
+
+    const destination = await listCaixinhasWithProgress(db, userId)
+    const february = destination.find(
+      (caixinha) => caixinha.month === 2 && caixinha.year === 2027,
+    )
+
+    expect(february?.paymentDay).toBe(28)
+  })
+})

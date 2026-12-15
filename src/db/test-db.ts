@@ -49,6 +49,7 @@ export async function createTestDb(): Promise<TestDatabase> {
       year INTEGER NOT NULL,
       sort_order INTEGER NOT NULL DEFAULT 0,
       observacao TEXT,
+      payment_day INTEGER,
       created_at TEXT NOT NULL
     )
   `)

@@ -33,5 +33,6 @@ describe('ensureSchema', () => {
 
     const after = await client.execute('PRAGMA table_info(caixinhas)')
     expect(after.rows.some((row) => row.name === 'observacao')).toBe(true)
+    expect(after.rows.some((row) => row.name === 'payment_day')).toBe(true)
   })
 })

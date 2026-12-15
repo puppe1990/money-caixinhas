@@ -35,6 +35,8 @@ const VALIDATION_MESSAGES = new Set([
   'Nenhuma caixinha selecionada',
 ])
 
+const VALIDATION_PREFIXES = ['Data de pagamento inválida']
+
 export function jsonOk(data: unknown, status = 200): Response {
   return Response.json({ ok: true, data }, { status })
 }
@@ -127,7 +129,10 @@ export function errorResponse(error: unknown): Response {
   if (NOT_FOUND_MESSAGES.has(message)) {
     return jsonFail({ code: 'NOT_FOUND', message }, 404)
   }
-  if (VALIDATION_MESSAGES.has(message)) {
+  if (
+    VALIDATION_MESSAGES.has(message) ||
+    VALIDATION_PREFIXES.some((prefix) => message.startsWith(prefix))
+  ) {
     return jsonFail({ code: 'VALIDATION', message }, 400)
   }
 

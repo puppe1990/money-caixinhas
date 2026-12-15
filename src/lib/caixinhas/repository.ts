@@ -7,6 +7,7 @@ import type * as schema from '#/db/schema'
 import {
   calculateProgress,
   caixinhaNameKey,
+  daysInMonth,
   HISTORICO_PAGE_SIZE,
   shiftPeriod,
   validateDepositDate,
@@ -22,6 +23,37 @@ function normalizeObservacao(value: string | null | undefined) {
 
   const trimmed = value.trim()
   return trimmed.length > 0 ? trimmed : null
+}
+
+function normalizePaymentDay(
+  value: number | null | undefined,
+  month: number,
+  year: number,
+) {
+  if (value == null) {
+    return null
+  }
+
+  const maxDay = daysInMonth(month, year)
+  if (!Number.isInteger(value) || value < 1 || value > maxDay) {
+    throw new Error(
+      `Data de pagamento inválida: ${value} (esperado 1 a ${maxDay})`,
+    )
+  }
+
+  return value
+}
+
+function clampPaymentDay(
+  value: number | null | undefined,
+  month: number,
+  year: number,
+) {
+  if (value == null) {
+    return null
+  }
+
+  return Math.min(value, daysInMonth(month, year))
 }
 
 export async function getCaixinhaForUser(
@@ -68,6 +100,7 @@ export async function createCaixinha(
     month: number
     year: number
     observacao?: string | null
+    paymentDay?: number | null
   },
 ) {
   const [orderRow] = await db
@@ -93,6 +126,11 @@ export async function createCaixinha(
       year: input.year,
       sortOrder: (orderRow?.maxOrder ?? -1) + 1,
       observacao: normalizeObservacao(input.observacao),
+      paymentDay: normalizePaymentDay(
+        input.paymentDay,
+        input.month,
+        input.year,
+      ),
     })
     .returning()
 
@@ -197,6 +235,7 @@ export async function updateCaixinha(
     month: number
     year: number
     observacao?: string | null
+    paymentDay?: number | null
   },
 ) {
   await getCaixinhaForUser(db, userId, id)
@@ -209,6 +248,11 @@ export async function updateCaixinha(
       month: input.month,
       year: input.year,
       observacao: normalizeObservacao(input.observacao),
+      paymentDay: normalizePaymentDay(
+        input.paymentDay,
+        input.month,
+        input.year,
+      ),
     })
     .where(and(eq(caixinhas.id, id), eq(caixinhas.userId, userId)))
     .returning()
@@ -340,6 +384,11 @@ export async function clonePeriodoCaixinhas(
         year: input.targetYear,
         sortOrder: lastOrder + 1 + index,
         observacao: row.observacao,
+        paymentDay: clampPaymentDay(
+          row.paymentDay,
+          input.targetMonth,
+          input.targetYear,
+        ),
       })),
     )
   }
@@ -412,6 +461,7 @@ export async function listCaixinhasWithProgress(
       year: caixinhas.year,
       targetAmountCents: caixinhas.targetAmountCents,
       observacao: caixinhas.observacao,
+      paymentDay: caixinhas.paymentDay,
       savedCents: sql<number>`coalesce(sum(${depositos.amountCents}), 0)`,
     })
     .from(caixinhas)
@@ -438,6 +488,7 @@ export async function listCaixinhasWithProgress(
       year: row.year,
       targetAmountCents: row.targetAmountCents,
       observacao: row.observacao ?? null,
+      paymentDay: row.paymentDay ?? null,
       savedCents: progress.savedCents,
       remainingCents: progress.remainingCents,
       percent: progress.percent,

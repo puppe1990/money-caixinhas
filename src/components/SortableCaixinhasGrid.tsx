@@ -19,7 +19,11 @@ import { GripVertical } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 
 import { useMediaQuery } from '#/hooks/useMediaQuery'
-import { formatCurrency, truncateObservacao } from '#/lib/caixinhas/domain'
+import {
+  formatCurrency,
+  formatDepositDate,
+  truncateObservacao,
+} from '#/lib/caixinhas/domain'
 import type { CaixinhaProgress } from '#/lib/caixinhas/types'
 
 type SortableCaixinhasGridProps = {
@@ -109,6 +113,16 @@ function CaixinhaCard({
       <p className="mt-1 text-xs text-slate-500">
         Faltam {formatCurrency(caixinha.remainingCents)}
       </p>
+      {caixinha.paymentDay ? (
+        <p className="mt-1 text-xs text-slate-500">
+          Pagamento:{' '}
+          {formatDepositDate(
+            caixinha.paymentDay,
+            caixinha.month,
+            caixinha.year,
+          ).slice(0, 5)}
+        </p>
+      ) : null}
       {observacaoPreview ? (
         <p
           data-testid="caixinha-observacao-preview"

@@ -407,6 +407,7 @@ export function CaixinhasApp() {
     month: number
     year: number
     observacao?: string
+    paymentDay?: number
   }) {
     await createMutation.mutateAsync({ data })
     setViewMonth(data.month)
@@ -504,6 +505,7 @@ export function CaixinhasApp() {
     month: number
     year: number
     observacao?: string
+    paymentDay?: number | null
   }) {
     if (!editingCaixinha) {
       return

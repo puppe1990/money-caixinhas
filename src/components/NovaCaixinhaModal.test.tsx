@@ -46,6 +46,36 @@ describe('NovaCaixinhaModal', () => {
     })
   })
 
+  it('envia o dia de pagamento quando informado', async () => {
+    const user = userEvent.setup()
+    const onSave = vi.fn().mockResolvedValue(undefined)
+
+    render(
+      <NovaCaixinhaModal
+        open
+        isSaving={false}
+        error={null}
+        defaultMonth={6}
+        defaultYear={2026}
+        onClose={vi.fn()}
+        onSave={onSave}
+      />,
+    )
+
+    await user.type(screen.getByLabelText('Nome'), 'Aluguel')
+    await user.type(screen.getByLabelText('Meta total (R$)'), '1.600,00')
+    await user.type(screen.getByLabelText('Data de pagamento (opcional)'), '10')
+    await user.click(screen.getByRole('button', { name: 'Criar caixinha' }))
+
+    expect(onSave).toHaveBeenCalledWith({
+      name: 'Aluguel',
+      targetAmount: '1.600,00',
+      month: 6,
+      year: 2026,
+      paymentDay: 10,
+    })
+  })
+
   it('aplica resultado da calculadora na meta', async () => {
     const user = userEvent.setup()
 

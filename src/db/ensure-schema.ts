@@ -58,4 +58,8 @@ export async function ensureSchema(client: Client) {
   if (!(await columnExists(client, 'caixinhas', 'observacao'))) {
     await client.execute(`ALTER TABLE caixinhas ADD COLUMN observacao TEXT`)
   }
+
+  if (!(await columnExists(client, 'caixinhas', 'payment_day'))) {
+    await client.execute(`ALTER TABLE caixinhas ADD COLUMN payment_day INTEGER`)
+  }
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { ModalCloseButton, ModalShell } from '#/components/ModalShell'
-import { periodLabel } from '#/lib/caixinhas/domain'
+import { daysInMonth, periodLabel } from '#/lib/caixinhas/domain'
 
 import { MoneyInputWithCalculator } from './MoneyInputWithCalculator'
 
@@ -33,6 +33,7 @@ type NovaCaixinhaModalProps = {
     month: number
     year: number
     observacao?: string
+    paymentDay?: number
   }) => Promise<void>
 }
 
@@ -48,6 +49,7 @@ export function NovaCaixinhaModal({
   const [name, setName] = useState('')
   const [targetAmount, setTargetAmount] = useState('')
   const [observacao, setObservacao] = useState('')
+  const [paymentDay, setPaymentDay] = useState('')
   const [month, setMonth] = useState(defaultMonth)
   const [year, setYear] = useState(defaultYear)
 
@@ -59,6 +61,7 @@ export function NovaCaixinhaModal({
     setName('')
     setTargetAmount('')
     setObservacao('')
+    setPaymentDay('')
     setMonth(defaultMonth)
     setYear(defaultYear)
   }, [open, defaultMonth, defaultYear])
@@ -75,6 +78,7 @@ export function NovaCaixinhaModal({
       month,
       year,
       observacao: observacao.trim() || undefined,
+      ...(paymentDay.trim() ? { paymentDay: Number(paymentDay) } : {}),
     })
   }
 
@@ -169,6 +173,28 @@ export function NovaCaixinhaModal({
               required
             />
           </label>
+        </div>
+
+        <div className="block space-y-1 text-sm">
+          <label
+            htmlFor="nova-caixinha-payment-day"
+            className="font-medium text-slate-700"
+          >
+            Data de pagamento (opcional)
+          </label>
+          <input
+            id="nova-caixinha-payment-day"
+            className="w-full rounded-lg border border-slate-300 px-3 py-2"
+            type="number"
+            min={1}
+            max={daysInMonth(month, year)}
+            value={paymentDay}
+            onChange={(event) => setPaymentDay(event.target.value)}
+            placeholder="Ex: 10"
+          />
+          <span className="block text-xs text-slate-500">
+            Dia do mês em {periodLabel(month, year)}.
+          </span>
         </div>
 
         <div className="flex flex-col gap-3 pt-2 sm:flex-row">

@@ -21,6 +21,7 @@ const baseCaixinha: CaixinhaProgress = {
   percent: 33,
   completed: false,
   observacao: null,
+  paymentDay: 5,
 }
 
 beforeEach(() => {
@@ -90,6 +91,23 @@ describe('SortableCaixinhasGrid', () => {
     expect(
       screen.queryByTestId('caixinha-observacao-preview'),
     ).not.toBeInTheDocument()
+  })
+
+  it('exibe a data de pagamento no card', () => {
+    render(
+      <SortableCaixinhasGrid
+        caixinhas={[baseCaixinha]}
+        month={6}
+        year={2026}
+        isReordering={false}
+        onReorder={vi.fn()}
+        onEdit={vi.fn()}
+        onView={vi.fn()}
+        onPay={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText('Pagamento: 05/06')).toBeInTheDocument()
   })
 
   it('chama onView ao clicar em Ver', async () => {

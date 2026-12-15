@@ -43,6 +43,7 @@ export const caixinhas = sqliteTable('caixinhas', {
   year: integer('year').notNull(),
   sortOrder: integer('sort_order').notNull().default(0),
   observacao: text('observacao'),
+  paymentDay: integer('payment_day'),
   createdAt: text('created_at')
     .notNull()
     .$defaultFn(() => new Date().toISOString()),
