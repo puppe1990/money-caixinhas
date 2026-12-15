@@ -10,6 +10,8 @@ import {
   ChevronRight,
   CopyPlus,
   KeyRound,
+  LayoutGrid,
+  List,
   LogOut,
   PiggyBank,
   Plus,
@@ -41,6 +43,11 @@ import type {
   CaixinhaProgress,
   TransacaoHistorico,
 } from '#/lib/caixinhas/types'
+import {
+  readCaixinhasViewMode,
+  saveCaixinhasViewMode,
+  type CaixinhasViewMode,
+} from '#/lib/view-mode'
 import {
   addDepositoFn,
   cloneCaixinhasFn,
@@ -74,6 +81,7 @@ export function CaixinhasApp() {
   const period = currentPeriod()
   const [viewMonth, setViewMonth] = useState(period.month)
   const [viewYear, setViewYear] = useState(period.year)
+  const [viewMode, setViewMode] = useState<CaixinhasViewMode>('grid')
   const [historicoPage, setHistoricoPage] = useState(1)
   const [showNovaCaixinhaModal, setShowNovaCaixinhaModal] = useState(false)
   const [showClonarModal, setShowClonarModal] = useState(false)
@@ -107,6 +115,10 @@ export function CaixinhasApp() {
   const [trocarSenhaError, setTrocarSenhaError] = useState<string | null>(null)
   const [accountMenuOpen, setAccountMenuOpen] = useState(false)
   const accountMenuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    setViewMode(readCaixinhasViewMode(window.localStorage))
+  }, [])
 
   useEffect(() => {
     if (!accountMenuOpen) {
@@ -468,6 +480,11 @@ export function CaixinhasApp() {
     }
   }
 
+  function changeViewMode(mode: CaixinhasViewMode) {
+    setViewMode(mode)
+    saveCaixinhasViewMode(window.localStorage, mode)
+  }
+
   async function handleDeposit(data: {
     caixinhaId: number
     amount: string
@@ -765,10 +782,46 @@ export function CaixinhasApp() {
           </div>
 
           {visibleGroup.caixinhas.length > 0 ? (
-            <span className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-700">
-              {visibleGroup.caixinhas.length} caixinha
-              {visibleGroup.caixinhas.length === 1 ? '' : 's'}
-            </span>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <span className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-700">
+                {visibleGroup.caixinhas.length} caixinha
+                {visibleGroup.caixinhas.length === 1 ? '' : 's'}
+              </span>
+              <div
+                role="group"
+                aria-label="Formato da visualização"
+                className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5"
+              >
+                <button
+                  type="button"
+                  onClick={() => changeViewMode('grid')}
+                  aria-pressed={viewMode === 'grid'}
+                  aria-label="Visualizar em grade"
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium ${
+                    viewMode === 'grid'
+                      ? 'bg-emerald-600 text-white'
+                      : 'text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  <LayoutGrid className="h-4 w-4" />
+                  <span className="hidden sm:inline">Grade</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => changeViewMode('list')}
+                  aria-pressed={viewMode === 'list'}
+                  aria-label="Visualizar em lista"
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium ${
+                    viewMode === 'list'
+                      ? 'bg-emerald-600 text-white'
+                      : 'text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  <List className="h-4 w-4" />
+                  <span className="hidden sm:inline">Lista</span>
+                </button>
+              </div>
+            </div>
           ) : null}
         </div>
 
@@ -812,6 +865,7 @@ export function CaixinhasApp() {
               month={viewMonth}
               year={viewYear}
               isReordering={reorderMutation.isPending}
+              viewMode={viewMode}
               onReorder={handleReorder}
               onEdit={openEditModal}
               onView={openViewModal}

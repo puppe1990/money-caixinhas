@@ -13,6 +13,7 @@ import {
   rectSortingStrategy,
   sortableKeyboardCoordinates,
   useSortable,
+  verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { GripVertical } from 'lucide-react'
@@ -25,16 +26,78 @@ import {
   truncateObservacao,
 } from '#/lib/caixinhas/domain'
 import type { CaixinhaProgress } from '#/lib/caixinhas/types'
+import type { CaixinhasViewMode } from '#/lib/view-mode'
 
 type SortableCaixinhasGridProps = {
   caixinhas: CaixinhaProgress[]
   month: number
   year: number
   isReordering: boolean
+  viewMode?: CaixinhasViewMode
   onReorder: (orderedIds: number[]) => Promise<void>
   onEdit: (caixinha: CaixinhaProgress) => void
   onView: (caixinha: CaixinhaProgress) => void
   onPay: (caixinha: CaixinhaProgress) => void
+}
+
+function paymentLabelFor(caixinha: CaixinhaProgress) {
+  if (!caixinha.paymentDay) {
+    return null
+  }
+
+  return `Pagamento: ${formatDepositDate(
+    caixinha.paymentDay,
+    caixinha.month,
+    caixinha.year,
+  ).slice(0, 5)}`
+}
+
+function CompletedBadge() {
+  return (
+    <span className="rounded-full bg-emerald-100 px-2 py-1 text-xs font-semibold text-emerald-800">
+      Concluída
+    </span>
+  )
+}
+
+function CaixinhaActions({
+  caixinha,
+  onEdit,
+  onView,
+  onPay,
+}: {
+  caixinha: CaixinhaProgress
+  onEdit: (caixinha: CaixinhaProgress) => void
+  onView: (caixinha: CaixinhaProgress) => void
+  onPay: (caixinha: CaixinhaProgress) => void
+}) {
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => onView(caixinha)}
+        aria-label={`Ver ${caixinha.name}`}
+        className="inline-flex min-h-10 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-100"
+      >
+        Ver
+      </button>
+      <button
+        type="button"
+        onClick={() => onPay(caixinha)}
+        disabled={caixinha.completed}
+        className="inline-flex min-h-10 items-center rounded-lg bg-emerald-600 px-3 text-sm font-medium text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        Pagar
+      </button>
+      <button
+        type="button"
+        onClick={() => onEdit(caixinha)}
+        className="inline-flex min-h-10 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-100"
+      >
+        Editar
+      </button>
+    </>
+  )
 }
 
 function CaixinhaCard({
@@ -43,17 +106,76 @@ function CaixinhaCard({
   onView,
   onPay,
   dragHandle,
+  viewMode = 'grid',
 }: {
   caixinha: CaixinhaProgress
   onEdit: (caixinha: CaixinhaProgress) => void
   onView: (caixinha: CaixinhaProgress) => void
   onPay: (caixinha: CaixinhaProgress) => void
   dragHandle?: ReactNode
+  viewMode?: CaixinhasViewMode
 }) {
   const observacaoPreview = truncateObservacao(caixinha.observacao)
+  const paymentLabel = paymentLabelFor(caixinha)
+
+  if (viewMode === 'list') {
+    return (
+      <article
+        data-layout="list"
+        className="flex flex-col gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3 sm:flex-row sm:items-center"
+      >
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          {dragHandle}
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h4 className="font-semibold text-slate-900">{caixinha.name}</h4>
+              {caixinha.completed ? <CompletedBadge /> : null}
+              {paymentLabel ? (
+                <span className="text-xs text-slate-500">{paymentLabel}</span>
+              ) : null}
+            </div>
+            <p className="mt-0.5 text-sm text-slate-700">
+              {formatCurrency(caixinha.savedCents)} /{' '}
+              {formatCurrency(caixinha.targetAmountCents)} · {caixinha.percent}%
+            </p>
+            <p className="text-xs text-slate-500">
+              Faltam {formatCurrency(caixinha.remainingCents)}
+            </p>
+            {observacaoPreview ? (
+              <p
+                data-testid="caixinha-observacao-preview"
+                className="mt-1 text-xs text-slate-600"
+              >
+                {observacaoPreview}
+              </p>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="h-2.5 w-full shrink-0 overflow-hidden rounded-full bg-slate-200 sm:w-28">
+          <div
+            className="h-full rounded-full bg-emerald-500 transition-all"
+            style={{ width: `${caixinha.percent}%` }}
+          />
+        </div>
+
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <CaixinhaActions
+            caixinha={caixinha}
+            onEdit={onEdit}
+            onView={onView}
+            onPay={onPay}
+          />
+        </div>
+      </article>
+    )
+  }
 
   return (
-    <article className="rounded-xl border border-slate-100 bg-slate-50 p-4">
+    <article
+      data-layout="grid"
+      className="rounded-xl border border-slate-100 bg-slate-50 p-4"
+    >
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-2">
           {dragHandle}
@@ -65,34 +187,13 @@ function CaixinhaCard({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          {caixinha.completed ? (
-            <span className="rounded-full bg-emerald-100 px-2 py-1 text-xs font-semibold text-emerald-800">
-              Concluída
-            </span>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => onView(caixinha)}
-            aria-label={`Ver ${caixinha.name}`}
-            className="inline-flex min-h-10 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-100"
-          >
-            Ver
-          </button>
-          <button
-            type="button"
-            onClick={() => onPay(caixinha)}
-            disabled={caixinha.completed}
-            className="inline-flex min-h-10 items-center rounded-lg bg-emerald-600 px-3 text-sm font-medium text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Pagar
-          </button>
-          <button
-            type="button"
-            onClick={() => onEdit(caixinha)}
-            className="inline-flex min-h-10 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-100"
-          >
-            Editar
-          </button>
+          {caixinha.completed ? <CompletedBadge /> : null}
+          <CaixinhaActions
+            caixinha={caixinha}
+            onEdit={onEdit}
+            onView={onView}
+            onPay={onPay}
+          />
         </div>
       </div>
 
@@ -113,15 +214,8 @@ function CaixinhaCard({
       <p className="mt-1 text-xs text-slate-500">
         Faltam {formatCurrency(caixinha.remainingCents)}
       </p>
-      {caixinha.paymentDay ? (
-        <p className="mt-1 text-xs text-slate-500">
-          Pagamento:{' '}
-          {formatDepositDate(
-            caixinha.paymentDay,
-            caixinha.month,
-            caixinha.year,
-          ).slice(0, 5)}
-        </p>
+      {paymentLabel ? (
+        <p className="mt-1 text-xs text-slate-500">{paymentLabel}</p>
       ) : null}
       {observacaoPreview ? (
         <p
@@ -141,12 +235,14 @@ function SortableCaixinhaCard({
   onView,
   onPay,
   isReordering,
+  viewMode,
 }: {
   caixinha: CaixinhaProgress
   onEdit: (caixinha: CaixinhaProgress) => void
   onView: (caixinha: CaixinhaProgress) => void
   onPay: (caixinha: CaixinhaProgress) => void
   isReordering: boolean
+  viewMode: CaixinhasViewMode
 }) {
   const {
     attributes,
@@ -187,6 +283,7 @@ function SortableCaixinhaCard({
         onView={onView}
         onPay={onPay}
         dragHandle={dragHandle}
+        viewMode={viewMode}
       />
     </div>
   )
@@ -197,6 +294,7 @@ export function SortableCaixinhasGrid({
   month,
   year,
   isReordering,
+  viewMode = 'grid',
   onReorder,
   onEdit,
   onView,
@@ -204,6 +302,7 @@ export function SortableCaixinhasGrid({
 }: SortableCaixinhasGridProps) {
   const isDesktop = useMediaQuery('(min-width: 768px)')
   const [items, setItems] = useState(caixinhas)
+  const isList = viewMode === 'list'
 
   useEffect(() => {
     setItems(caixinhas)
@@ -238,11 +337,18 @@ export function SortableCaixinhasGrid({
     }
   }
 
-  const gridClassName = 'grid gap-4 md:grid-cols-2'
+  const containerClassName = isList ? 'grid gap-2' : 'grid gap-4 md:grid-cols-2'
+  const sortingStrategy = isList
+    ? verticalListSortingStrategy
+    : rectSortingStrategy
 
   if (!isDesktop) {
     return (
-      <div className={gridClassName} data-period={`${month}/${year}`}>
+      <div
+        className={containerClassName}
+        data-period={`${month}/${year}`}
+        data-view-mode={viewMode}
+      >
         {items.map((caixinha) => (
           <CaixinhaCard
             key={caixinha.id}
@@ -250,6 +356,7 @@ export function SortableCaixinhasGrid({
             onEdit={onEdit}
             onView={onView}
             onPay={onPay}
+            viewMode={viewMode}
           />
         ))}
       </div>
@@ -264,9 +371,13 @@ export function SortableCaixinhasGrid({
     >
       <SortableContext
         items={items.map((item) => item.id)}
-        strategy={rectSortingStrategy}
+        strategy={sortingStrategy}
       >
-        <div className={gridClassName} data-period={`${month}/${year}`}>
+        <div
+          className={containerClassName}
+          data-period={`${month}/${year}`}
+          data-view-mode={viewMode}
+        >
           {items.map((caixinha) => (
             <SortableCaixinhaCard
               key={caixinha.id}
@@ -275,6 +386,7 @@ export function SortableCaixinhasGrid({
               onView={onView}
               onPay={onPay}
               isReordering={isReordering}
+              viewMode={viewMode}
             />
           ))}
         </div>

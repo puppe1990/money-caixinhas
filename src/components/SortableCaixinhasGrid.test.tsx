@@ -110,6 +110,26 @@ describe('SortableCaixinhasGrid', () => {
     expect(screen.getByText('Pagamento: 05/06')).toBeInTheDocument()
   })
 
+  it('exibe o formato lista quando viewMode é list', () => {
+    render(
+      <SortableCaixinhasGrid
+        caixinhas={[baseCaixinha]}
+        month={6}
+        year={2026}
+        isReordering={false}
+        viewMode="list"
+        onReorder={vi.fn()}
+        onEdit={vi.fn()}
+        onView={vi.fn()}
+        onPay={vi.fn()}
+      />,
+    )
+
+    const card = screen.getByText('Viagem').closest('article')
+    expect(card).toHaveAttribute('data-layout', 'list')
+    expect(screen.getByText('Pagamento: 05/06')).toBeInTheDocument()
+  })
+
   it('chama onView ao clicar em Ver', async () => {
     const user = userEvent.setup()
     const onView = vi.fn()
