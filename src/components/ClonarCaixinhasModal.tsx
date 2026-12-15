@@ -36,6 +36,7 @@ type ClonarCaixinhasModalProps = {
     sourceYear: number
     targetMonth: number
     targetYear: number
+    caixinhaIds: number[]
   }) => Promise<void>
 }
 
@@ -52,6 +53,7 @@ export function ClonarCaixinhasModal({
   const nextPeriod = shiftPeriod(sourceMonth, sourceYear, 1)
   const [targetMonth, setTargetMonth] = useState(nextPeriod.month)
   const [targetYear, setTargetYear] = useState(nextPeriod.year)
+  const [excludedIds, setExcludedIds] = useState<Set<number>>(new Set())
 
   useEffect(() => {
     if (!open) {
@@ -60,6 +62,7 @@ export function ClonarCaixinhasModal({
 
     setTargetMonth(nextPeriod.month)
     setTargetYear(nextPeriod.year)
+    setExcludedIds(new Set())
   }, [open, nextPeriod.month, nextPeriod.year])
 
   if (!open) {
@@ -74,12 +77,35 @@ export function ClonarCaixinhasModal({
     (caixinha) =>
       caixinha.month === targetMonth && caixinha.year === targetYear,
   )
-  const { toClone, skipped } = buildClonePlan(source, target)
+  const selectedSource = source.filter(
+    (caixinha) => !excludedIds.has(caixinha.id),
+  )
+  const { toClone, skipped } = buildClonePlan(selectedSource, target)
   const targetLabel = periodLabel(targetMonth, targetYear)
+
+  function toggleCaixinha(id: number) {
+    setExcludedIds((current) => {
+      const next = new Set(current)
+
+      if (next.has(id)) {
+        next.delete(id)
+      } else {
+        next.add(id)
+      }
+
+      return next
+    })
+  }
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
-    await onSave({ sourceMonth, sourceYear, targetMonth, targetYear })
+    await onSave({
+      sourceMonth,
+      sourceYear,
+      targetMonth,
+      targetYear,
+      caixinhaIds: selectedSource.map((caixinha) => caixinha.id),
+    })
   }
 
   return (
@@ -140,23 +166,68 @@ export function ClonarCaixinhasModal({
           </label>
         </div>
 
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium text-slate-700">
+            Caixinhas para clonar
+          </legend>
+          <div className="max-h-40 space-y-1 overflow-y-auto rounded-xl border border-slate-200 px-3 py-2">
+            {source.length === 0 ? (
+              <p className="text-sm text-slate-500">
+                Nenhuma caixinha no período de origem.
+              </p>
+            ) : (
+              source.map((caixinha) => (
+                <label
+                  key={caixinha.id}
+                  className="flex items-center gap-2 text-sm text-slate-700"
+                >
+                  <input
+                    type="checkbox"
+                    checked={!excludedIds.has(caixinha.id)}
+                    onChange={() => toggleCaixinha(caixinha.id)}
+                    className="h-4 w-4 rounded border-slate-300"
+                  />
+                  <span>{caixinha.name}</span>
+                </label>
+              ))
+            )}
+          </div>
+        </fieldset>
+
         <div className="space-y-2 rounded-xl bg-slate-50 px-3 py-3 text-sm">
-          <p className="font-medium text-slate-700">
-            {toClone.length === 0
-              ? `Nada para clonar em ${targetLabel}`
-              : `Clonar ${toClone.length} caixinha${toClone.length === 1 ? '' : 's'} para ${targetLabel}`}
-          </p>
-          <p className="text-slate-600">
-            {toClone.length === 0
-              ? 'Escolha um período de destino diferente.'
-              : 'Metas, nomes e observações são copiados; os depósitos começam do zero.'}
-          </p>
-          {skipped.length > 0 ? (
-            <p className="text-amber-700">
-              Já existem em {targetLabel} e serão ignoradas:{' '}
-              {skipped.map((caixinha) => caixinha.name).join(', ')}
-            </p>
-          ) : null}
+          {selectedSource.length === 0 ? (
+            <>
+              <p className="font-medium text-slate-700">
+                {source.length === 0
+                  ? `Nada para clonar em ${periodLabel(sourceMonth, sourceYear)}`
+                  : 'Nenhuma caixinha selecionada'}
+              </p>
+              <p className="text-slate-600">
+                {source.length === 0
+                  ? 'Escolha um período de destino diferente.'
+                  : 'Marque ao menos uma caixinha para clonar.'}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="font-medium text-slate-700">
+                {toClone.length === 0
+                  ? `Nada para clonar em ${targetLabel}`
+                  : `Clonar ${toClone.length} caixinha${toClone.length === 1 ? '' : 's'} para ${targetLabel}`}
+              </p>
+              <p className="text-slate-600">
+                {toClone.length === 0
+                  ? 'Escolha um período de destino diferente.'
+                  : 'Metas, nomes e observações são copiados; os depósitos começam do zero.'}
+              </p>
+              {skipped.length > 0 ? (
+                <p className="text-amber-700">
+                  Já existem em {targetLabel} e serão ignoradas:{' '}
+                  {skipped.map((caixinha) => caixinha.name).join(', ')}
+                </p>
+              ) : null}
+            </>
+          )}
         </div>
 
         <div className="flex flex-col gap-3 pt-2 sm:flex-row">

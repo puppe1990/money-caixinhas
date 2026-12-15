@@ -365,6 +365,54 @@ describe('handleApiV1', () => {
     })
   })
 
+  it('clona apenas os ids selecionados', async () => {
+    const base = { targetAmountCents: 5000, month: 6, year: 2026 }
+    const first = await callApi({
+      method: 'POST',
+      path: '/api/v1/caixinhas',
+      token,
+      body: { ...base, name: 'Aluguel' },
+    })
+    await callApi({
+      method: 'POST',
+      path: '/api/v1/caixinhas',
+      token,
+      body: { ...base, name: 'Luz' },
+    })
+    const firstId = (first.json.data as { caixinha: { id: number } }).caixinha
+      .id
+
+    const cloned = await callApi({
+      method: 'POST',
+      path: '/api/v1/caixinhas/clone',
+      token,
+      body: {
+        sourceMonth: 6,
+        sourceYear: 2026,
+        targetMonth: 7,
+        targetYear: 2026,
+        caixinhaIds: [firstId],
+      },
+    })
+
+    expect(cloned.status).toBe(200)
+    expect(cloned.json).toEqual({
+      ok: true,
+      data: { created: 1, skipped: 0 },
+    })
+
+    const july = await callApi({
+      path: '/api/v1/caixinhas',
+      token,
+      query: { month: '7', year: '2026' },
+    })
+    expect(
+      (july.json.data as { caixinhas: Array<{ name: string }> }).caixinhas.map(
+        (item) => item.name,
+      ),
+    ).toEqual(['Aluguel'])
+  })
+
   it('repete caixinhas por vários meses pulando nomes existentes', async () => {
     const base = { targetAmountCents: 5000, month: 6, year: 2026 }
     await callApi({

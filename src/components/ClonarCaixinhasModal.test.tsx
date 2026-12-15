@@ -67,7 +67,85 @@ describe('ClonarCaixinhasModal', () => {
       sourceYear: 2026,
       targetMonth: 7,
       targetYear: 2026,
+      caixinhaIds: [1, 2],
     })
+  })
+
+  it('vem com todos os checkboxes marcados por padrão', () => {
+    render(
+      <ClonarCaixinhasModal
+        open
+        isSaving={false}
+        error={null}
+        sourceMonth={6}
+        sourceYear={2026}
+        caixinhas={caixinhasDeJunho}
+        onClose={vi.fn()}
+        onSave={vi.fn().mockResolvedValue(undefined)}
+      />,
+    )
+
+    expect(screen.getByRole('checkbox', { name: 'Viagem' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Reserva' })).toBeChecked()
+  })
+
+  it('clona apenas as caixinhas selecionadas', async () => {
+    const user = userEvent.setup()
+    const onSave = vi.fn().mockResolvedValue(undefined)
+
+    render(
+      <ClonarCaixinhasModal
+        open
+        isSaving={false}
+        error={null}
+        sourceMonth={6}
+        sourceYear={2026}
+        caixinhas={caixinhasDeJunho}
+        onClose={vi.fn()}
+        onSave={onSave}
+      />,
+    )
+
+    await user.click(screen.getByRole('checkbox', { name: 'Reserva' }))
+
+    expect(
+      screen.getByText('Clonar 1 caixinha para Julho/2026'),
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Clonar caixinhas' }))
+
+    expect(onSave).toHaveBeenCalledWith({
+      sourceMonth: 6,
+      sourceYear: 2026,
+      targetMonth: 7,
+      targetYear: 2026,
+      caixinhaIds: [1],
+    })
+  })
+
+  it('desabilita o clone quando nenhuma caixinha está marcada', async () => {
+    const user = userEvent.setup()
+
+    render(
+      <ClonarCaixinhasModal
+        open
+        isSaving={false}
+        error={null}
+        sourceMonth={6}
+        sourceYear={2026}
+        caixinhas={caixinhasDeJunho}
+        onClose={vi.fn()}
+        onSave={vi.fn().mockResolvedValue(undefined)}
+      />,
+    )
+
+    await user.click(screen.getByRole('checkbox', { name: 'Viagem' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Reserva' }))
+
+    expect(screen.getByText('Nenhuma caixinha selecionada')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Clonar caixinhas' }),
+    ).toBeDisabled()
   })
 
   it('avisa quais caixinhas já existem no destino', async () => {
