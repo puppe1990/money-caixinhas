@@ -13,6 +13,7 @@ import {
   LogOut,
   PiggyBank,
   Plus,
+  Repeat,
   Wallet,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -23,6 +24,7 @@ import { EditTransacaoModal } from '#/components/EditTransacaoModal'
 import { HistoricoTransacoesList } from '#/components/HistoricoTransacoesList'
 import { NovaCaixinhaModal } from '#/components/NovaCaixinhaModal'
 import { RegistrarDepositoModal } from '#/components/RegistrarDepositoModal'
+import { RepetirCaixinhasModal } from '#/components/RepetirCaixinhasModal'
 import { SortableCaixinhasGrid } from '#/components/SortableCaixinhasGrid'
 import { TrocarSenhaModal } from '#/components/TrocarSenhaModal'
 import { VerCaixinhaModal } from '#/components/VerCaixinhaModal'
@@ -49,6 +51,7 @@ import {
   getDepositos,
   getHistoricoTransacoes,
   reorderCaixinhasFn,
+  repeatCaixinhasFn,
   updateCaixinhaFn,
   updateDepositoFn,
 } from '#/lib/caixinhas/functions'
@@ -74,6 +77,7 @@ export function CaixinhasApp() {
   const [historicoPage, setHistoricoPage] = useState(1)
   const [showNovaCaixinhaModal, setShowNovaCaixinhaModal] = useState(false)
   const [showClonarModal, setShowClonarModal] = useState(false)
+  const [showRepetirModal, setShowRepetirModal] = useState(false)
   const [showDepositoModal, setShowDepositoModal] = useState(false)
   const [depositoCaixinhaId, setDepositoCaixinhaId] = useState<number | null>(
     null,
@@ -89,6 +93,7 @@ export function CaixinhasApp() {
     null,
   )
   const [clonarError, setClonarError] = useState<string | null>(null)
+  const [repetirError, setRepetirError] = useState<string | null>(null)
   const [depositoError, setDepositoError] = useState<string | null>(null)
   const [modalError, setModalError] = useState<string | null>(null)
   const [transacaoModalError, setTransacaoModalError] = useState<string | null>(
@@ -196,6 +201,20 @@ export function CaixinhasApp() {
     onError: (err) => {
       setClonarError(
         err instanceof Error ? err.message : 'Erro ao clonar caixinhas',
+      )
+    },
+  })
+
+  const repeatMutation = useMutation({
+    mutationFn: repeatCaixinhasFn,
+    onSuccess: async () => {
+      setRepetirError(null)
+      setShowRepetirModal(false)
+      await queryClient.invalidateQueries({ queryKey: ['caixinhas'] })
+    },
+    onError: (err) => {
+      setRepetirError(
+        err instanceof Error ? err.message : 'Erro ao repetir caixinhas',
       )
     },
   })
@@ -417,6 +436,34 @@ export function CaixinhasApp() {
     await cloneMutation.mutateAsync({ data })
     setViewMonth(data.targetMonth)
     setViewYear(data.targetYear)
+  }
+
+  function openRepetirModal() {
+    setRepetirError(null)
+    setShowRepetirModal(true)
+  }
+
+  function closeRepetirModal() {
+    if (repeatMutation.isPending) {
+      return
+    }
+
+    setRepetirError(null)
+    setShowRepetirModal(false)
+  }
+
+  async function handleRepeat(data: {
+    sourceMonth: number
+    sourceYear: number
+    months: number
+  }) {
+    const result = await repeatMutation.mutateAsync({ data })
+    const firstTarget = result.months[0]
+
+    if (firstTarget) {
+      setViewMonth(firstTarget.month)
+      setViewYear(firstTarget.year)
+    }
   }
 
   async function handleDeposit(data: {
@@ -678,6 +725,15 @@ export function CaixinhasApp() {
             <CopyPlus className="h-4 w-4" />
             Clonar mês
           </button>
+          <button
+            type="button"
+            onClick={openRepetirModal}
+            disabled={visibleGroup.caixinhas.length === 0}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Repeat className="h-4 w-4" />
+            Repetir
+          </button>
         </div>
       </header>
 
@@ -859,6 +915,17 @@ export function CaixinhasApp() {
         caixinhas={caixinhas}
         onClose={closeClonarModal}
         onSave={handleClone}
+      />
+
+      <RepetirCaixinhasModal
+        open={showRepetirModal}
+        isSaving={repeatMutation.isPending}
+        error={repetirError}
+        sourceMonth={viewMonth}
+        sourceYear={viewYear}
+        caixinhas={caixinhas}
+        onClose={closeRepetirModal}
+        onSave={handleRepeat}
       />
 
       <RegistrarDepositoModal

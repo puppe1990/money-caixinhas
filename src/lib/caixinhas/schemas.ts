@@ -43,6 +43,12 @@ export const cloneCaixinhasSchema = z.object({
   targetYear: z.coerce.number().int().min(2000).max(2100),
 })
 
+export const repeatCaixinhasSchema = z.object({
+  sourceMonth: z.coerce.number().int().min(1).max(12),
+  sourceYear: z.coerce.number().int().min(2000).max(2100),
+  months: z.coerce.number().int().min(1).max(24),
+})
+
 export const historicoPeriodSchema = z.object({
   month: z.coerce.number().int().min(1).max(12),
   year: z.coerce.number().int().min(2000).max(2100),

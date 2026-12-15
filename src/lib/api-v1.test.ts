@@ -365,6 +365,76 @@ describe('handleApiV1', () => {
     })
   })
 
+  it('repete caixinhas por vários meses pulando nomes existentes', async () => {
+    const base = { targetAmountCents: 5000, month: 6, year: 2026 }
+    await callApi({
+      method: 'POST',
+      path: '/api/v1/caixinhas',
+      token,
+      body: { ...base, name: 'Aluguel' },
+    })
+    await callApi({
+      method: 'POST',
+      path: '/api/v1/caixinhas',
+      token,
+      body: { ...base, name: 'Luz' },
+    })
+    await callApi({
+      method: 'POST',
+      path: '/api/v1/caixinhas',
+      token,
+      body: {
+        name: 'aluguel',
+        targetAmountCents: 1,
+        month: 7,
+        year: 2026,
+      },
+    })
+
+    const repeated = await callApi({
+      method: 'POST',
+      path: '/api/v1/caixinhas/repeat',
+      token,
+      body: { sourceMonth: 6, sourceYear: 2026, months: 2 },
+    })
+
+    expect(repeated.status).toBe(200)
+    expect(repeated.json).toEqual({
+      ok: true,
+      data: {
+        created: 3,
+        skipped: 1,
+        months: [
+          { month: 7, year: 2026, created: 1, skipped: 1 },
+          { month: 8, year: 2026, created: 2, skipped: 0 },
+        ],
+      },
+    })
+
+    const august = await callApi({
+      path: '/api/v1/caixinhas',
+      token,
+      query: { month: '8', year: '2026' },
+    })
+    expect(
+      (
+        august.json.data as { caixinhas: Array<{ name: string }> }
+      ).caixinhas.map((item) => item.name),
+    ).toEqual(['Aluguel', 'Luz'])
+  })
+
+  it('recusa repetição com quantidade de meses inválida', async () => {
+    const res = await callApi({
+      method: 'POST',
+      path: '/api/v1/caixinhas/repeat',
+      token,
+      body: { sourceMonth: 6, sourceYear: 2026, months: 0 },
+    })
+
+    expect(res.status).toBe(400)
+    expect((res.json.error as { code: string }).code).toBe('VALIDATION')
+  })
+
   it('calcula resumo geral e filtrado por período', async () => {
     for (const month of [6, 7]) {
       await callApi({

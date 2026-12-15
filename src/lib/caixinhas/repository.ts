@@ -8,6 +8,7 @@ import {
   calculateProgress,
   caixinhaNameKey,
   HISTORICO_PAGE_SIZE,
+  shiftPeriod,
   validateDepositDate,
 } from './domain'
 import type { CaixinhaProgress, HistoricoTransacoesPage } from './types'
@@ -337,6 +338,56 @@ export async function clonePeriodoCaixinhas(
     created: toClone.length,
     skipped: sourceRows.length - toClone.length,
   }
+}
+
+export async function repeatPeriodoCaixinhas(
+  db: Database,
+  userId: number,
+  input: {
+    sourceMonth: number
+    sourceYear: number
+    months: number
+  },
+) {
+  if (
+    !Number.isInteger(input.months) ||
+    input.months < 1 ||
+    input.months > 24
+  ) {
+    throw new Error(
+      `Quantidade de meses inválida: ${input.months} (esperado 1 a 24)`,
+    )
+  }
+
+  const months: Array<{
+    month: number
+    year: number
+    created: number
+    skipped: number
+  }> = []
+  let created = 0
+  let skipped = 0
+
+  for (let offset = 1; offset <= input.months; offset += 1) {
+    const target = shiftPeriod(input.sourceMonth, input.sourceYear, offset)
+
+    if (target.year > 2100) {
+      throw new Error('Período de destino inválido')
+    }
+
+    const result = await clonePeriodoCaixinhas(db, userId, {
+      sourceMonth: input.sourceMonth,
+      sourceYear: input.sourceYear,
+      targetMonth: target.month,
+      targetYear: target.year,
+    })
+
+    created += result.created
+    skipped += result.skipped
+    months.push({ ...target, ...result })
+  }
+
+  return { created, skipped, months }
 }
 
 export async function listCaixinhasWithProgress(
