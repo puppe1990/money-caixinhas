@@ -20,6 +20,18 @@ export const sessions = sqliteTable('sessions', {
     .$defaultFn(() => new Date().toISOString()),
 })
 
+export const apiTokens = sqliteTable('api_tokens', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  userId: integer('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  tokenHash: text('token_hash').notNull().unique(),
+  label: text('label').notNull().default(''),
+  createdAt: text('created_at')
+    .notNull()
+    .$defaultFn(() => new Date().toISOString()),
+})
+
 export const caixinhas = sqliteTable('caixinhas', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   userId: integer('user_id')

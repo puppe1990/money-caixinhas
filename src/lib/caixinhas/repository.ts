@@ -23,7 +23,7 @@ function normalizeObservacao(value: string | null | undefined) {
   return trimmed.length > 0 ? trimmed : null
 }
 
-async function getCaixinhaForUser(
+export async function getCaixinhaForUser(
   db: Database,
   userId: number,
   caixinhaId: number,
@@ -40,7 +40,7 @@ async function getCaixinhaForUser(
   return row
 }
 
-async function getDepositoForUser(
+export async function getDepositoForUser(
   db: Database,
   userId: number,
   depositoId: number,
