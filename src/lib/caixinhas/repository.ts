@@ -280,6 +280,7 @@ export async function clonePeriodoCaixinhas(
     sourceYear: number
     targetMonth: number
     targetYear: number
+    caixinhaIds?: number[]
   },
 ) {
   const sourceRows = await db
@@ -296,6 +297,15 @@ export async function clonePeriodoCaixinhas(
 
   if (sourceRows.length === 0) {
     throw new Error('Nenhuma caixinha no período de origem')
+  }
+
+  const selectedIds = input.caixinhaIds ? new Set(input.caixinhaIds) : null
+  const selectedRows = selectedIds
+    ? sourceRows.filter((row) => selectedIds.has(row.id))
+    : sourceRows
+
+  if (selectedRows.length === 0) {
+    throw new Error('Nenhuma caixinha selecionada')
   }
 
   const targetRows = await db
@@ -316,7 +326,7 @@ export async function clonePeriodoCaixinhas(
     (max, row) => Math.max(max, row.sortOrder),
     -1,
   )
-  const toClone = sourceRows.filter(
+  const toClone = selectedRows.filter(
     (row) => !targetNames.has(caixinhaNameKey(row.name)),
   )
 
@@ -336,7 +346,7 @@ export async function clonePeriodoCaixinhas(
 
   return {
     created: toClone.length,
-    skipped: sourceRows.length - toClone.length,
+    skipped: selectedRows.length - toClone.length,
   }
 }
 

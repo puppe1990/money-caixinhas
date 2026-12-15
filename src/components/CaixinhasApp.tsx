@@ -432,6 +432,7 @@ export function CaixinhasApp() {
     sourceYear: number
     targetMonth: number
     targetYear: number
+    caixinhaIds: number[]
   }) {
     await cloneMutation.mutateAsync({ data })
     setViewMonth(data.targetMonth)

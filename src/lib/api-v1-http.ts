@@ -32,6 +32,7 @@ const VALIDATION_MESSAGES = new Set([
   'Nenhuma caixinha no período de origem',
   'Ordem inválida para o período',
   'Período de destino inválido',
+  'Nenhuma caixinha selecionada',
 ])
 
 export function jsonOk(data: unknown, status = 200): Response {

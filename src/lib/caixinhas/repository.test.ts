@@ -634,6 +634,53 @@ describe('clone de período', () => {
     ])
   })
 
+  it('clona apenas as caixinhas selecionadas', async () => {
+    const viagem = await createCaixinha(db, userId, {
+      name: 'Viagem',
+      targetAmountCents: 50000,
+      month: 6,
+      year: 2026,
+    })
+    await createCaixinha(db, userId, {
+      name: 'Reserva',
+      targetAmountCents: 20000,
+      month: 6,
+      year: 2026,
+    })
+
+    const result = await clonePeriodoCaixinhas(db, userId, {
+      sourceMonth: 6,
+      sourceYear: 2026,
+      targetMonth: 7,
+      targetYear: 2026,
+      caixinhaIds: [viagem.id],
+    })
+
+    expect(result).toEqual({ created: 1, skipped: 0 })
+
+    const destino = await listPeriod(7, 2026)
+    expect(destino.map((caixinha) => caixinha.name)).toEqual(['Viagem'])
+  })
+
+  it('lança erro quando nenhuma caixinha selecionada pertence ao período', async () => {
+    await createCaixinha(db, userId, {
+      name: 'Viagem',
+      targetAmountCents: 50000,
+      month: 6,
+      year: 2026,
+    })
+
+    await expect(
+      clonePeriodoCaixinhas(db, userId, {
+        sourceMonth: 6,
+        sourceYear: 2026,
+        targetMonth: 7,
+        targetYear: 2026,
+        caixinhaIds: [999999],
+      }),
+    ).rejects.toThrow('Nenhuma caixinha selecionada')
+  })
+
   it('lança erro quando o período de origem está vazio', async () => {
     await expect(
       clonePeriodoCaixinhas(db, userId, {

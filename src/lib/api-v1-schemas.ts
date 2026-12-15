@@ -47,6 +47,7 @@ export const cloneApiSchema = z.object({
   sourceYear: yearField,
   targetMonth: monthField,
   targetYear: yearField,
+  caixinhaIds: z.array(z.number().int().positive()).min(1).optional(),
 })
 
 export const repeatApiSchema = z.object({
