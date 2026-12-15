@@ -4,6 +4,7 @@ import type { CaixinhaProgress } from './types'
 import {
   buildClonePlan,
   calculateProgress,
+  daysInMonth,
   formatCentsToMoneyInput,
   formatCurrency,
   groupCaixinhasByPeriod,
@@ -27,9 +28,19 @@ function buildCaixinha(
     percent: 0,
     completed: false,
     observacao: null,
+    paymentDay: null,
     ...input,
   }
 }
+
+describe('daysInMonth', () => {
+  it('retorna o último dia do mês incluindo bissexto', () => {
+    expect(daysInMonth(2, 2026)).toBe(28)
+    expect(daysInMonth(2, 2028)).toBe(29)
+    expect(daysInMonth(6, 2026)).toBe(30)
+    expect(daysInMonth(1, 2027)).toBe(31)
+  })
+})
 
 describe('parseMoneyToCents', () => {
   it('converte valor em reais para centavos', () => {

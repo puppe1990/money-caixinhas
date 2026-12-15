@@ -15,6 +15,7 @@ export type CaixinhaProgress = {
   percent: number
   completed: boolean
   observacao: string | null
+  paymentDay: number | null
 }
 
 export type PeriodGroup = {

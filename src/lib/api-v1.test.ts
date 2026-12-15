@@ -148,6 +148,59 @@ describe('handleApiV1', () => {
     })
   })
 
+  it('grava, lista e limpa o dia de pagamento', async () => {
+    const created = await callApi({
+      method: 'POST',
+      path: '/api/v1/caixinhas',
+      token,
+      body: {
+        name: 'Aluguel',
+        targetAmountCents: 160000,
+        month: 2,
+        year: 2026,
+        paymentDay: 10,
+      },
+    })
+    const caixinhaId = (created.json.data as { caixinha: { id: number } })
+      .caixinha.id
+    expect(
+      (created.json.data as { caixinha: { paymentDay: number } }).caixinha
+        .paymentDay,
+    ).toBe(10)
+
+    const listed = await callApi({ path: '/api/v1/caixinhas', token })
+    expect(
+      (
+        listed.json.data as {
+          caixinhas: Array<{ id: number; paymentDay: number | null }>
+        }
+      ).caixinhas.find((item) => item.id === caixinhaId)?.paymentDay,
+    ).toBe(10)
+
+    const cleared = await callApi({
+      method: 'PATCH',
+      path: `/api/v1/caixinhas/${caixinhaId}`,
+      token,
+      body: { paymentDay: null },
+    })
+    expect(cleared.status).toBe(200)
+    expect(
+      (cleared.json.data as { caixinha: { paymentDay: number | null } })
+        .caixinha.paymentDay,
+    ).toBeNull()
+
+    const invalid = await callApi({
+      method: 'PATCH',
+      path: `/api/v1/caixinhas/${caixinhaId}`,
+      token,
+      body: { paymentDay: 31 },
+    })
+    expect(invalid.status).toBe(400)
+    expect((invalid.json.error as { message: string }).message).toMatch(
+      /Data de pagamento inválida: 31/,
+    )
+  })
+
   it('filtra listagem por mês e ano', async () => {
     await callApi({
       method: 'POST',

@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react'
 
 import { ModalCloseButton, ModalShell } from '#/components/ModalShell'
-import { formatCentsToMoneyInput, periodLabel } from '#/lib/caixinhas/domain'
+import {
+  daysInMonth,
+  formatCentsToMoneyInput,
+  periodLabel,
+} from '#/lib/caixinhas/domain'
 import type { CaixinhaProgress } from '#/lib/caixinhas/types'
 
 import { MoneyInputWithCalculator } from './MoneyInputWithCalculator'
@@ -34,6 +38,7 @@ type EditCaixinhaModalProps = {
     month: number
     year: number
     observacao?: string
+    paymentDay?: number | null
   }) => Promise<void>
   onDelete: () => Promise<void>
 }
@@ -51,6 +56,7 @@ export function EditCaixinhaModal({
   const [name, setName] = useState('')
   const [targetAmount, setTargetAmount] = useState('')
   const [observacao, setObservacao] = useState('')
+  const [paymentDay, setPaymentDay] = useState('')
   const [month, setMonth] = useState(1)
   const [year, setYear] = useState(new Date().getFullYear())
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -63,6 +69,7 @@ export function EditCaixinhaModal({
     setName(caixinha.name)
     setTargetAmount(formatCentsToMoneyInput(caixinha.targetAmountCents))
     setObservacao(caixinha.observacao ?? '')
+    setPaymentDay(caixinha.paymentDay ? String(caixinha.paymentDay) : '')
     setMonth(caixinha.month)
     setYear(caixinha.year)
     setConfirmDelete(false)
@@ -80,6 +87,7 @@ export function EditCaixinhaModal({
       month,
       year,
       observacao: observacao.trim() || undefined,
+      paymentDay: paymentDay.trim() ? Number(paymentDay) : null,
     })
   }
 
@@ -181,6 +189,28 @@ export function EditCaixinhaModal({
               required
             />
           </label>
+        </div>
+
+        <div className="block space-y-1 text-sm">
+          <label
+            htmlFor="edit-caixinha-payment-day"
+            className="font-medium text-slate-700"
+          >
+            Data de pagamento (opcional)
+          </label>
+          <input
+            id="edit-caixinha-payment-day"
+            className="w-full rounded-lg border border-slate-300 px-3 py-2"
+            type="number"
+            min={1}
+            max={daysInMonth(month, year)}
+            value={paymentDay}
+            onChange={(event) => setPaymentDay(event.target.value)}
+            placeholder="Ex: 10"
+          />
+          <span className="block text-xs text-slate-500">
+            Dia do mês em {periodLabel(month, year)}.
+          </span>
         </div>
 
         <div className="flex flex-col gap-3 pt-2 sm:flex-row">

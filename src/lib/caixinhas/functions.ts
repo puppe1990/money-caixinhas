@@ -63,6 +63,7 @@ export const createCaixinhaFn = createServerFn({ method: 'POST' })
       month: data.month,
       year: data.year,
       observacao: data.observacao,
+      paymentDay: data.paymentDay,
     })
   })
 
@@ -93,6 +94,7 @@ export const updateCaixinhaFn = createServerFn({ method: 'POST' })
       month: data.month,
       year: data.year,
       observacao: data.observacao,
+      paymentDay: data.paymentDay,
     })
   })
 

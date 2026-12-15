@@ -25,6 +25,7 @@ function buildCaixinha(
     percent: 0,
     completed: false,
     observacao: null,
+    paymentDay: null,
     ...input,
   }
 }

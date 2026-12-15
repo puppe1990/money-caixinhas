@@ -23,6 +23,7 @@ export const createCaixinhaApiSchema = z.object({
   month: monthField,
   year: yearField,
   observacao: observacaoSchema,
+  paymentDay: z.number().int().min(1).max(31).nullable().optional(),
 })
 
 export const updateCaixinhaApiSchema = createCaixinhaApiSchema.partial()

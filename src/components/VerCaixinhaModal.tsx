@@ -1,5 +1,9 @@
 import { ModalCloseButton, ModalShell } from '#/components/ModalShell'
-import { formatCurrency, periodLabel } from '#/lib/caixinhas/domain'
+import {
+  formatCurrency,
+  formatDepositDate,
+  periodLabel,
+} from '#/lib/caixinhas/domain'
 import type { CaixinhaProgress } from '#/lib/caixinhas/types'
 
 type Deposito = {
@@ -76,6 +80,19 @@ export function VerCaixinhaModal({
           <p className="mt-1 text-xs text-slate-500">
             Faltam {formatCurrency(caixinha.remainingCents)}
           </p>
+
+          <div className="mt-2 flex items-center justify-between text-sm text-slate-600">
+            <span>Data de pagamento</span>
+            <span className="font-medium text-slate-900">
+              {caixinha.paymentDay
+                ? formatDepositDate(
+                    caixinha.paymentDay,
+                    caixinha.month,
+                    caixinha.year,
+                  )
+                : 'Sem data'}
+            </span>
+          </div>
 
           {caixinha.completed ? (
             <span className="mt-3 inline-flex rounded-full bg-emerald-100 px-2 py-1 text-xs font-semibold text-emerald-800">
