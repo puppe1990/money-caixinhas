@@ -24,6 +24,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:seed": "tsx scripts/seed-caixinhas.ts",
+    "api-token:create": "tsx scripts/create-api-token.ts",
     "db:setup-auth": "tsx scripts/setup-auth-schema.ts",
     "db:migrate-auth": "tsx scripts/setup-auth-schema.ts && tsx scripts/migrate-auth-data.ts",
     "db:sync-prod": "tsx scripts/sync-local-to-turso.ts",
@@ -54,6 +55,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@faker-js/faker": "^10.6.0",
     "@tailwindcss/typography": "^0.5.16",
     "@tanstack/devtools-vite": "latest",
     "@tanstack/router-cli": "^1.132.0",

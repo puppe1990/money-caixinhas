@@ -36,6 +36,21 @@ export async function ensureSchema(client: Client) {
     `)
   }
 
+  if (!(await tableExists(client, 'api_tokens'))) {
+    await client.execute(`
+      CREATE TABLE api_tokens (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        token_hash TEXT NOT NULL UNIQUE,
+        label TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL
+      )
+    `)
+    await client.execute(
+      `CREATE INDEX IF NOT EXISTS idx_api_tokens_user ON api_tokens (user_id)`,
+    )
+  }
+
   if (!(await columnExists(client, 'caixinhas', 'user_id'))) {
     await client.execute(`ALTER TABLE caixinhas ADD COLUMN user_id INTEGER`)
   }
