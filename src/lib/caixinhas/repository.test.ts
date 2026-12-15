@@ -1,3 +1,4 @@
+import { faker } from '@faker-js/faker'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { eq } from 'drizzle-orm'
 
@@ -12,10 +13,13 @@ import {
   listCaixinhasWithProgress,
   listHistoricoTransacoes,
   reorderCaixinhas,
+  repeatPeriodoCaixinhas,
   updateCaixinha,
   updateDeposito,
   deleteDeposito,
 } from './repository'
+
+faker.seed(20261215)
 
 async function createTestUser(db: TestDatabase, email: string) {
   const user = await createUser(db, {
@@ -740,5 +744,70 @@ describe('observacao da caixinha', () => {
         }),
       ]),
     )
+  })
+
+  it('repete caixinhas por vários meses pulando nomes existentes', async () => {
+    const [aluguel, luz] = faker.helpers.uniqueArray(
+      () => faker.commerce.productName(),
+      2,
+    )
+
+    await createCaixinha(db, userId, {
+      name: aluguel,
+      targetAmountCents: 160000,
+      month: 6,
+      year: 2026,
+      observacao: 'fixo',
+    })
+    await createCaixinha(db, userId, {
+      name: luz,
+      targetAmountCents: 12000,
+      month: 6,
+      year: 2026,
+    })
+    await createCaixinha(db, userId, {
+      name: aluguel.toLowerCase(),
+      targetAmountCents: 1,
+      month: 7,
+      year: 2026,
+    })
+
+    const result = await repeatPeriodoCaixinhas(db, userId, {
+      sourceMonth: 6,
+      sourceYear: 2026,
+      months: 2,
+    })
+
+    expect(result).toEqual({
+      created: 3,
+      skipped: 1,
+      months: [
+        { month: 7, year: 2026, created: 1, skipped: 1 },
+        { month: 8, year: 2026, created: 2, skipped: 0 },
+      ],
+    })
+
+    const rows = await listCaixinhasWithProgress(db, userId)
+    const july = rows
+      .filter((row) => row.month === 7)
+      .map((row) => row.name)
+      .sort()
+    const august = rows
+      .filter((row) => row.month === 8)
+      .map((row) => row.name)
+      .sort()
+
+    expect(july).toEqual([aluguel.toLowerCase(), luz].sort())
+    expect(august).toEqual([aluguel, luz].sort())
+  })
+
+  it('recusa repetição com quantidade de meses inválida', async () => {
+    await expect(
+      repeatPeriodoCaixinhas(db, userId, {
+        sourceMonth: 6,
+        sourceYear: 2026,
+        months: 0,
+      }),
+    ).rejects.toThrow('Quantidade de meses inválida: 0 (esperado 1 a 24)')
   })
 })

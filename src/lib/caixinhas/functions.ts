@@ -11,6 +11,7 @@ import {
   deleteDepositoSchema,
   historicoPeriodSchema,
   reorderCaixinhasSchema,
+  repeatCaixinhasSchema,
   updateCaixinhaSchema,
   updateDepositoSchema,
 } from '#/lib/caixinhas/schemas'
@@ -23,6 +24,7 @@ import {
   listDepositosByCaixinha,
   listHistoricoTransacoes,
   reorderCaixinhas,
+  repeatPeriodoCaixinhas,
   updateCaixinha,
   updateDeposito,
   deleteDeposito,
@@ -129,6 +131,13 @@ export const cloneCaixinhasFn = createServerFn({ method: 'POST' })
   .validator((data: unknown) => parseServerInput(cloneCaixinhasSchema, data))
   .handler(async ({ data, context }) => {
     return clonePeriodoCaixinhas(db, context.userId, data)
+  })
+
+export const repeatCaixinhasFn = createServerFn({ method: 'POST' })
+  .middleware([authMiddleware])
+  .validator((data: unknown) => parseServerInput(repeatCaixinhasSchema, data))
+  .handler(async ({ data, context }) => {
+    return repeatPeriodoCaixinhas(db, context.userId, data)
   })
 
 export const deleteDepositoFn = createServerFn({ method: 'POST' })

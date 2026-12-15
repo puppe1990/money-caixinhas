@@ -7,6 +7,7 @@ App de metas por caixinha com **TanStack Start**, **Turso (libSQL)** e **TDD**.
 - Criar caixinhas com **meta total** vinculada a um **mês/ano**
 - Registrar **depósitos** com valor e data (dia/mês/ano)
 - Visualizar progresso e **agrupamento por período** (ex: Junho/2026, Março/2026)
+- Clonar um mês ou **repetir as caixinhas pelos próximos N meses** (sem os depósitos)
 
 ## Setup
 

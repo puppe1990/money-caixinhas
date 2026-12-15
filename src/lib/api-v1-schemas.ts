@@ -49,6 +49,12 @@ export const cloneApiSchema = z.object({
   targetYear: yearField,
 })
 
+export const repeatApiSchema = z.object({
+  sourceMonth: monthField,
+  sourceYear: yearField,
+  months: z.number().int().min(1).max(24),
+})
+
 export const reorderApiSchema = z.object({
   month: monthField,
   year: yearField,

@@ -22,6 +22,7 @@ import {
   handleListDepositos,
   handleMe,
   handleReorder,
+  handleRepeat,
   handleResumo,
   handleUpdateCaixinha,
   handleUpdateDeposito,
@@ -64,6 +65,11 @@ async function dispatch(
 
   if (head === 'caixinhas' && second === 'reorder' && !third) {
     if (method === 'POST') return handleReorder(ws, body)
+    return methodNotSupported(url, method)
+  }
+
+  if (head === 'caixinhas' && second === 'repeat' && !third) {
+    if (method === 'POST') return handleRepeat(ws, body)
     return methodNotSupported(url, method)
   }
 

@@ -13,6 +13,7 @@ import {
   listDepositosByCaixinha,
   listHistoricoTransacoes,
   reorderCaixinhas,
+  repeatPeriodoCaixinhas,
   updateCaixinha,
   updateDeposito,
 } from '#/lib/caixinhas/repository'
@@ -39,6 +40,7 @@ import {
   historicoQuerySchema,
   periodQuerySchema,
   reorderApiSchema,
+  repeatApiSchema,
   updateCaixinhaApiSchema,
   updateDepositoApiSchema,
 } from './api-v1-schemas'
@@ -273,6 +275,15 @@ export async function handleClone(
 ): Promise<Response> {
   const data = parseApiInput(cloneApiSchema, body)
   const result = await clonePeriodoCaixinhas(ws.db, ws.user.id, data)
+  return jsonOk(result)
+}
+
+export async function handleRepeat(
+  ws: ApiWorkspace,
+  body: Record<string, unknown>,
+): Promise<Response> {
+  const data = parseApiInput(repeatApiSchema, body)
+  const result = await repeatPeriodoCaixinhas(ws.db, ws.user.id, data)
   return jsonOk(result)
 }
 
